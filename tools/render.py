@@ -108,7 +108,13 @@ def loudnorm_and_mix(mp4: Path, music: Path | None, normalize: bool = True) -> N
     if not ffmpeg:
         print("WARNING: ffmpeg not found; skipping loudness normalization (audio may be quiet).")
         return
-    target = "loudnorm=I=-14:TP=-1.5:LRA=11" if normalize else "anull"
+    # v3 natural-voice chain: rumble cut, warmth + presence EQ, gentle
+    # compression, de-esser. Applied before loudness measure/gain.
+    voice_chain = ("highpass=f=70,equalizer=f=180:t=q:w=1:g=1.5,"
+                   "equalizer=f=3500:t=q:w=1.2:g=2,equalizer=f=8000:t=q:w=1:g=-2,"
+                   "deesser=i=0.4:m=0.5:f=0.5,"
+                   "acompressor=threshold=-18dB:ratio=3:attack=5:release=120")
+    target = (voice_chain + ",loudnorm=I=-14:TP=-1.5:LRA=11") if normalize else voice_chain
     # Pass 1: measure.
     measured = None
     try:
@@ -130,8 +136,9 @@ def loudnorm_and_mix(mp4: Path, music: Path | None, normalize: bool = True) -> N
         # (loudnorm's own linear mode caps gain at the true-peak ceiling and
         # landed at -15.6 LUFS on the test render; measured gain + gentle
         # soft-clip limiting lands at ~-14.3 LUFS, TP ~-1.1.)
-        gain = max(0.0, min(20.0, -14.0 - float(measured["input_i"]) + 1.57))
-        af = f"volume={gain:.2f}dB,asoftclip=type=tanh:threshold=0.8"
+        # v3 voice chain adds ~0.7 LU, so compensation is smaller than v2.
+        gain = max(0.0, min(20.0, -14.0 - float(measured["input_i"]) + 0.85))
+        af = voice_chain + f",volume={gain:.2f}dB,asoftclip=type=tanh:threshold=0.8"
         print(f"Applying measured gain +{gain:.1f} dB with soft-clip limiting")
     else:
         af = target
@@ -165,7 +172,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--script", required=True, help="YAML script, e.g. scripts/example-economics-inflation.yaml")
     parser.add_argument("--engine", choices=["silent", "kokoro", "chatterbox"], default="silent")
-    parser.add_argument("--voice", default="af_bella")
+    parser.add_argument("--voice", default="am_michael", help="Kokoro voice (default male am_michael)")
     parser.add_argument("--reference", help="Reference WAV for Chatterbox")
     parser.add_argument("--scale", type=float, default=1.0, help="Render scale, e.g. 0.5 for a fast preview")
     parser.add_argument("--out-dir", default="out")

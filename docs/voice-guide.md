@@ -15,9 +15,9 @@ Goal: a trusted US finance narrator with emotion, not a flat script reader and n
 ### Backup: Kokoro (reliable)
 
 - Apache-2.0 weights, runs locally, no reference clip needed.
-- Try `af_bella` first for energy, `af_heart` for warmth/clarity, `am_michael` for a male narrator.
+- Default: `am_michael` (male, natural tone). Compare `am_adam`, `am_eric`, `am_onyx` samples before switching.
 - Install: `pip install kokoro-onnx soundfile` (ONNX build, no PyTorch, works on Python 3.13; model + voices auto-download once, ~136 MB total, then cached)
-- Render: `python3 tools/render.py --script scripts/example-economics-inflation.yaml --engine kokoro --voice af_bella`
+- Render: `python3 tools/render.py --script scripts/example-economics-inflation.yaml --engine kokoro --voice am_michael`
 
 ### Test: silent
 

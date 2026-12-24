@@ -20,5 +20,5 @@
     "typecheck": "tsc --noEmit",
     "validate": "python3 tools/prepare_video.py --script scripts/_template.yaml --out-dir build/template-check"
   },
-  "version": "2.0.0"
+  "version": "3.0.0"
 }

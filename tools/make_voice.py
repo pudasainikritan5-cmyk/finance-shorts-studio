@@ -4,7 +4,7 @@
 Engines:
   silent    - timing/test track, no downloads (default)
   kokoro    - optional local Kokoro TTS via kokoro-onnx (Apache-2.0 weights,
-              no PyTorch, works on Python 3.13); try af_bella/af_heart/am_michael
+              no PyTorch, works on Python 3.13); default am_michael (male); samples: am_adam/am_eric/am_onyx
   chatterbox- optional local Chatterbox TTS (MIT) with emotion exaggeration;
               needs --reference with your own or a licensed synthetic voice clip
 
@@ -76,8 +76,12 @@ MAX_PAUSE = 0.35  # cap scripted pauses so pacing stays tight (v2)
 LAST_SCENE_TAIL = 0.25  # short tail after final line; video must not outlive voice
 
 
-def capped_pause(scene: dict, is_last: bool) -> float:
-    pause = min(float(scene.get("pause_after", 0.25)), MAX_PAUSE)
+def capped_pause(scene: dict, is_last: bool, index: int = 0) -> float:
+    # v3 natural pause variation: humans never pause identically; vary
+    # deterministically by scene position/intensity within a tight band.
+    base = float(scene.get("pause_after", 0.25))
+    vary = ((index * 37) % 5 - 2) * 0.035 + (float(scene.get("intensity", 0.5)) - 0.5) * 0.08
+    pause = min(max(base + vary, 0.16), MAX_PAUSE)
     return min(pause, LAST_SCENE_TAIL) if is_last else pause
 
 
@@ -99,7 +103,7 @@ def assemble(segments: list[tuple[dict, list[float]]]) -> tuple[list[float], lis
     timings: list[dict] = []
     for i, (scene, speech) in enumerate(segments):
         start = len(samples) / SAMPLE_RATE
-        pause = capped_pause(scene, is_last=i == len(segments) - 1)
+        pause = capped_pause(scene, is_last=i == len(segments) - 1, index=i)
         samples.extend(speech)
         samples.extend(silence(pause))
         timings.append({
@@ -201,6 +205,10 @@ def kokoro_track(scenes: list[dict], voice: str) -> tuple[list[float], list[dict
     segments = []
     for scene in scenes:
         speed = PACE_SPEED.get(str(scene.get("pace", "normal")), 1.0)
+        # v3: male voices sound most natural a touch slower than stock pace;
+        # rushing is the biggest "AI voice" tell.
+        if voice.startswith(("am_", "bm_")):
+            speed *= 0.96
         # Small intensity nudge: expressive lines move a touch faster, reveals slow down in script pace.
         speed *= 1 + (float(scene.get("intensity", 0.5)) - 0.5) * 0.06
         audio, sample_rate = kokoro.create(
@@ -246,7 +254,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--script", required=True)
     parser.add_argument("--engine", choices=["silent", "kokoro", "chatterbox"], default="silent")
-    parser.add_argument("--voice", default="af_bella", help="Kokoro voice: af_bella, af_heart or am_michael")
+    parser.add_argument("--voice", default="am_michael", help="Kokoro voice (default male am_michael; try am_adam, am_eric, am_onyx)")
     parser.add_argument("--reference", help="Reference WAV for Chatterbox (own/licensed voice only)")
     parser.add_argument("--out", required=True, help="Output WAV path")
     args = parser.parse_args()

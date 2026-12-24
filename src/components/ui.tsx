@@ -110,13 +110,20 @@ export const Rise: React.FC<{delay?: number; children: React.ReactNode; style?: 
   return <div style={{opacity: s, transform: `translateY(${interpolate(s, [0, 1], [54, 0])}px) scale(${interpolate(s, [0, 1], [0.96, 1])})`, ...style}}>{children}</div>;
 };
 
-export const Headline: React.FC<{headline?: string; subheadline?: string; sourceLabel?: string}> = ({headline, subheadline, sourceLabel}) => (
+export const Headline: React.FC<{headline?: string; subheadline?: string; sourceLabel?: string}> = ({headline, subheadline, sourceLabel}) => {
+  const frame = useCurrentFrame();
+  // v3 mid-scene beat: underline sweeps in ~1.8s in, then gently pulses.
+  const sweep = interpolate(frame, [52, 82], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const glow = 0.55 + 0.25 * Math.sin(frame / 18);
+  return (
   <div style={{fontFamily: FONT, textAlign: 'center', padding: '0 58px'}}>
-    {headline ? <Rise><div style={{color: 'white', fontSize: 72, lineHeight: 1.04, fontWeight: 950, letterSpacing: -1.5}}>{headline}</div></Rise> : null}
+    {headline ? <Rise><div style={{color: 'white', fontSize: 72, lineHeight: 1.04, fontWeight: 950, letterSpacing: -1.5}}>{headline}</div>
+      <div style={{height: 8, borderRadius: 99, margin: '20px auto 0', width: `${62 * sweep}%`, background: 'rgba(255,255,255,.85)', opacity: glow}} /></Rise> : null}
     {subheadline ? <Rise delay={7}><div style={{color: 'rgba(255,255,255,.76)', fontSize: 37, lineHeight: 1.25, fontWeight: 650, marginTop: 24}}>{subheadline}</div></Rise> : null}
     {sourceLabel ? <div style={{color: 'rgba(255,255,255,.52)', fontSize: 25, fontWeight: 650, marginTop: 20}}>{sourceLabel}</div> : null}
   </div>
-);
+  );
+};
 
 export const formatNumber = (value: number, decimals = 0) =>
   value.toLocaleString('en-US', {minimumFractionDigits: decimals, maximumFractionDigits: decimals});
@@ -126,7 +133,10 @@ export const Counter: React.FC<{value: number; prefix?: string; suffix?: string;
   const {fps} = useVideoConfig();
   const s = spring({frame, fps, config: {damping: 22, stiffness: 70}});
   const current = value * s;
-  return <div style={{fontFamily: FONT, color, fontSize, fontWeight: 1000, letterSpacing: -4, lineHeight: 1, textAlign: 'center', textShadow: `0 0 46px ${color}55`}}>{prefix}{formatNumber(current, decimals)}{suffix}</div>;
+  // v3: after counting, keep breathing (scale + glow pulse) — never static.
+  const breathe = 1 + 0.018 * Math.sin(frame / 16);
+  const glowPx = 40 + 22 * (0.5 + 0.5 * Math.sin(frame / 16));
+  return <div style={{fontFamily: FONT, color, fontSize, fontWeight: 1000, letterSpacing: -4, lineHeight: 1, textAlign: 'center', transform: `scale(${breathe})`, textShadow: `0 0 ${glowPx}px ${color}77`}}>{prefix}{formatNumber(current, decimals)}{suffix}</div>;
 };
 
 export const Card: React.FC<{children: React.ReactNode; style?: React.CSSProperties}> = ({children, style}) => (
