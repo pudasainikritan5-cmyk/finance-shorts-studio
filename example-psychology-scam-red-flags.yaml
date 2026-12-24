@@ -1,0 +1,72 @@
+title: "Guaranteed to Double Your Money? Run."
+category: psychology
+channel_name: "Money, Explained"
+caption: "The fastest way to spot a money scam is to listen for one word: guaranteed."
+hashtags: ["#money", "#scams", "#psychology", "#shorts"]
+scenes:
+  - id: hook
+    type: hook
+    narration: "Someone promises to double your money fast, with zero risk. That is not an opportunity. That is a warning siren."
+    emotion: alarmed
+    intensity: 0.76
+    pace: fast
+    headline: "“Guaranteed” profit?"
+    subheadline: "That is a warning siren"
+    hypothetical: true
+  - id: promise
+    type: comparison
+    narration: "Imagine five hundred dollars supposedly becoming one thousand dollars in a month. Real investing never comes with a guarantee."
+    emotion: serious
+    intensity: 0.55
+    pace: normal
+    headline: "The impossible promise"
+    left: {label: "YOU SEND", value: "$500", detail: "Real money, gone"}
+    right: {label: "THEY PROMISE", value: "$1,000", detail: "Fast, with “zero risk”"}
+    hypothetical: true
+  - id: flags
+    type: list
+    narration: "Watch for pressure to act now, secret strategies nobody can explain, and payments that only work through gift cards or crypto."
+    emotion: warning
+    intensity: 0.64
+    pace: normal
+    headline: "Three red flags"
+    steps: ["Pressure: act right now", "Secrecy: nobody can explain it", "Weird payment: gift cards or crypto"]
+    hypothetical: true
+  - id: psychology
+    type: quote
+    narration: "Scams do not hack your bank first. They hack your emotions: greed, fear, and the fear of missing out."
+    emotion: thoughtful
+    intensity: 0.6
+    pace: slow
+    headline: "The real target"
+    quote: "They hack your emotions first."
+    attribution: "Greed, fear, and FOMO"
+    hypothetical: true
+  - id: defense
+    type: list
+    narration: "Your defense is boring and powerful. Slow down, verify the company independently, and never send money to unlock money."
+    emotion: confident
+    intensity: 0.58
+    pace: normal
+    headline: "Your defense"
+    steps: ["Slow down on purpose", "Verify independently", "Never pay to “unlock” money"]
+    hypothetical: true
+  - id: twist
+    type: bigNumber
+    narration: "The twist: the safest return in that moment is keeping your five hundred dollars exactly where it is."
+    emotion: reveal
+    intensity: 0.7
+    pace: slow
+    headline: "The safest move"
+    value: 500
+    prefix: "$"
+    subheadline: "Still yours, because you paused"
+    hypothetical: true
+  - id: question
+    type: question
+    narration: "Which red flag would make you walk away first: pressure, secrecy, or weird payment?"
+    emotion: warm
+    intensity: 0.55
+    pace: normal
+    question: "Which red flag stops you?"
+    options: ["Pressure", "Secrecy", "Weird payment"]
