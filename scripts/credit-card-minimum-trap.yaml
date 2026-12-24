@@ -1,0 +1,69 @@
+title: "$5,000 on a Credit Card = 19 Years? (The Minimum Payment Trap)"
+category: personal-finance
+channel_name: "Dollar Logic"
+caption: "Paying only the minimum on a $5,000 card at 22% APR takes over 19 years and $8,100 in interest. A flat $200/month kills it in under 3 years. Hypothetical example, minimum = interest + 1% of balance. Educational only — not financial advice."
+hashtags: ["#shorts", "#creditcard", "#debtfree", "#personalfinance", "#moneymath"]
+scenes:
+  - id: hook
+    type: hook
+    narration: "Put five thousand dollars on a credit card at twenty-two percent, and only pay the minimum. Watch what happens."
+    emotion: concerned
+    intensity: 0.8
+    pace: fast
+    headline: "$5,000 swipe"
+    subheadline: "22% APR · minimum payments only"
+    hypothetical: true
+  - id: reveal
+    type: bigNumber
+    narration: "Guess how long until it's gone. Not five years. Over nineteen years."
+    emotion: reveal
+    intensity: 0.85
+    pace: fast
+    headline: "Time to pay it off"
+    value: 19.2
+    decimals: 1
+    suffix: " YRS"
+    subheadline: "Paying only the minimum"
+    hypothetical: true
+  - id: cost
+    type: barChart
+    narration: "Because the minimum shrinks every month, you pay eighty-one hundred dollars in pure interest. Thirteen thousand one hundred total, for a five thousand dollar swipe."
+    emotion: serious
+    intensity: 0.7
+    pace: normal
+    headline: "The real cost"
+    prefix: "$"
+    items:
+      - {label: "You borrowed", value: 5000}
+      - {label: "Interest paid", value: 8100}
+      - {label: "Total paid", value: 13100}
+    hypothetical: true
+  - id: flip
+    type: comparison
+    narration: "Now pay a flat two hundred a month instead. That's just fifty-eight dollars more in month one."
+    emotion: hopeful
+    intensity: 0.65
+    pace: normal
+    headline: "The flip"
+    left: {label: "MINIMUM", value: "$141.67", detail: "Then it shrinks every month"}
+    right: {label: "FLAT PAYMENT", value: "$200/mo", detail: "Only +$58.33 in month one"}
+    hypothetical: true
+  - id: payoff
+    type: bigNumber
+    narration: "You're debt-free in under three years, saving sixty-three hundred fifty dollars, and sixteen years of your life."
+    emotion: amazed
+    intensity: 0.85
+    pace: normal
+    headline: "Debt-free in 2.8 years"
+    value: 6350
+    prefix: "$"
+    subheadline: "Saved · 16.3 years faster"
+    hypothetical: true
+  - id: question
+    type: question
+    narration: "Be honest: minimum payment, or flat payment? Tell me in the comments."
+    emotion: warm
+    intensity: 0.6
+    pace: fast
+    question: "Minimum or flat payment?"
+    options: ["Minimum", "Flat $200"]
