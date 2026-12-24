@@ -1,4 +1,4 @@
 PyYAML>=6.0
 # Optional voice engines are installed separately only when you choose them:
-# pip install kokoro soundfile
+# pip install kokoro-onnx soundfile
 # pip install chatterbox-tts

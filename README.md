@@ -19,7 +19,7 @@ pip install -r requirements.txt
 # Fast preview render with silent timing voice (540x960)
 python3 tools/render.py --script scripts/example-economics-inflation.yaml --engine silent --scale 0.5
 
-# Full-size render with Kokoro voice (install once: pip install kokoro soundfile)
+# Full-size render with Kokoro voice (install once: pip install kokoro-onnx soundfile)
 python3 tools/render.py --script scripts/example-economics-inflation.yaml --engine kokoro --voice af_bella
 
 # Expressive Chatterbox voice (install once: pip install chatterbox-tts)
@@ -61,7 +61,7 @@ See the six examples in `scripts/` — one per category — and `docs/style-guid
 ## Voice
 
 - **Chatterbox (primary, expressive):** MIT-licensed, local, emotion exaggeration control mapped from each line's `intensity`. Needs a reference WAV of your own or a licensed synthetic voice. Never clone a creator or real person without permission.
-- **Kokoro (backup, reliable):** Apache-2.0 weights, local. Try `af_bella` (energy), `af_heart` (warmth/clarity), `am_michael` (male narrator).
+- **Kokoro (backup, reliable):** Apache-2.0 weights via kokoro-onnx (no PyTorch, works on Python 3.13; model files auto-download once to a cache folder), local. Try `af_bella` (energy), `af_heart` (warmth/clarity), `am_michael` (male narrator).
 - **Silent:** timing/layout tests only.
 
 Full details: `docs/voice-guide.md`.

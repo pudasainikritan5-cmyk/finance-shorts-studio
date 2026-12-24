@@ -1,0 +1,78 @@
+title: "The 50/30/20 Budget on a $4,000 Paycheck"
+category: personal-finance
+channel_name: "Money, Explained"
+caption: "A simple starting split for take-home pay — needs, wants, and future you."
+hashtags: ["#personalfinance", "#budgeting", "#money", "#shorts"]
+scenes:
+  - id: hook
+    type: hook
+    narration: "If four thousand dollars hits your account, where should it actually go? Try this simple split."
+    emotion: curious
+    intensity: 0.7
+    pace: fast
+    headline: "$4,000 paycheck"
+    subheadline: "Where should it go?"
+    hypothetical: true
+  - id: needs
+    type: bigNumber
+    narration: "First, fifty percent for needs. On four thousand dollars of take-home pay, that is two thousand dollars."
+    emotion: clear
+    intensity: 0.45
+    pace: normal
+    headline: "50% for needs"
+    value: 2000
+    prefix: "$"
+    subheadline: "Rent, groceries, bills, transport"
+    hypothetical: true
+  - id: wants
+    type: bigNumber
+    narration: "Next, thirty percent for wants. That gives you one thousand two hundred dollars for eating out, streaming, and fun."
+    emotion: warm
+    intensity: 0.52
+    pace: normal
+    headline: "30% for wants"
+    value: 1200
+    prefix: "$"
+    subheadline: "Fun money, without guilt"
+    hypothetical: true
+  - id: future
+    type: bigNumber
+    narration: "Finally, twenty percent for future you. That is eight hundred dollars for saving, investing, or paying down debt."
+    emotion: hopeful
+    intensity: 0.58
+    pace: normal
+    headline: "20% for future you"
+    value: 800
+    prefix: "$"
+    subheadline: "Save, invest, or clear debt"
+    hypothetical: true
+  - id: split
+    type: moneyFlow
+    narration: "Two thousand, plus one thousand two hundred, plus eight hundred equals exactly four thousand. Every dollar gets a job."
+    emotion: satisfied
+    intensity: 0.6
+    pace: normal
+    headline: "Every dollar gets a job"
+    prefix: "$"
+    flows:
+      - {label: "Needs 50%", value: 2000}
+      - {label: "Wants 30%", value: 1200}
+      - {label: "Future 20%", value: 800}
+    hypothetical: true
+  - id: twist
+    type: list
+    narration: "The twist: this is a starting map, not a law. High rent may break it, and that is useful information, not failure."
+    emotion: reveal
+    intensity: 0.66
+    pace: slow
+    headline: "A map, not a law"
+    steps: ["Start with the split", "Adjust for your rent", "Protect future you"]
+    hypothetical: true
+  - id: question
+    type: question
+    narration: "Which slice is hardest for you to control: needs, wants, or saving?"
+    emotion: warm
+    intensity: 0.55
+    pace: normal
+    question: "Which slice is hardest?"
+    options: ["Needs", "Wants", "Saving"]

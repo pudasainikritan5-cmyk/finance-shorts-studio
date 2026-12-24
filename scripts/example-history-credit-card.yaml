@@ -1,0 +1,64 @@
+title: "The Credit Card Started as a Dinner Idea"
+category: history
+channel_name: "Money, Explained"
+caption: "A forgotten wallet at dinner helped launch an industry that changed how America pays."
+hashtags: ["#moneyhistory", "#creditcards", "#business", "#shorts"]
+scenes:
+  - id: hook
+    type: hook
+    narration: "The modern credit card may have started with an awkward dinner and a forgotten wallet."
+    emotion: curious
+    intensity: 0.72
+    pace: fast
+    headline: "A forgotten wallet…"
+    subheadline: "…helped launch credit cards"
+    source: {name: "Britannica, credit card history", date: "accessed 2026-12-24"}
+  - id: timeline
+    type: timeline
+    narration: "In nineteen fifty, Diners Club launched an early multipurpose charge card for restaurants and travel."
+    emotion: storytelling
+    intensity: 0.55
+    pace: normal
+    headline: "First, dinner and travel"
+    events:
+      - {year: "1950", label: "Diners Club", detail: "Early multipurpose charge card"}
+      - {year: "1958", label: "BankAmericard", detail: "Bank of America enters the game"}
+      - {year: "1976", label: "Visa name arrives", detail: "The network goes global"}
+    source: {name: "Britannica and Visa company history", date: "accessed 2026-12-24"}
+  - id: bank
+    type: list
+    narration: "Then banks saw the bigger idea. A card was not just plastic. It was a tiny loan you carried in your pocket."
+    emotion: building
+    intensity: 0.6
+    pace: normal
+    headline: "Banks saw the bigger idea"
+    steps: ["A card in every pocket", "A tiny loan, on demand", "Interest if you carry a balance"]
+    source: {name: "Federal Reserve, consumer credit education", date: "accessed 2026-12-24"}
+  - id: twist
+    type: comparison
+    narration: "Here is the twist. The same card can be a free convenience if paid in full, or very expensive borrowed money if it is not."
+    emotion: reveal
+    intensity: 0.72
+    pace: slow
+    headline: "One card, two outcomes"
+    left: {label: "PAID IN FULL", value: "Convenience", detail: "No interest on purchases"}
+    right: {label: "CARRY A BALANCE", value: "Expensive loan", detail: "Interest keeps charging"}
+    source: {name: "Consumer Financial Protection Bureau, credit card basics", date: "accessed 2026-12-24"}
+  - id: lesson
+    type: quote
+    narration: "The invention was brilliant for businesses. For households, the rule is simple: borrow convenience, not a lifestyle."
+    emotion: thoughtful
+    intensity: 0.6
+    pace: slow
+    headline: "The household rule"
+    quote: "Borrow convenience, not a lifestyle."
+    attribution: "Money, Explained"
+    hypothetical: true
+  - id: question
+    type: question
+    narration: "Do you pay your card in full every month, or carry a balance sometimes?"
+    emotion: warm
+    intensity: 0.55
+    pace: normal
+    question: "How do you use your card?"
+    options: ["Paid in full", "Carry a balance"]
