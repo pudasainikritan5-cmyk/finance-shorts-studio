@@ -22,12 +22,16 @@ export const FinanceShort: React.FC<FinanceShortProps> = (props) => {
         const local = frame - sceneStart;
         const fadeIn = interpolate(local, [0, 8], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
         const fadeOut = interpolate(local, [scene.durationInFrames - 8, scene.durationInFrames], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+        // v2 transition punch: quick scale settle + light flash on scene entry.
+        const punch = interpolate(local, [0, 7, 14], [1.045, 1.012, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+        const flash = index === 0 ? 0 : interpolate(local, [0, 6], [0.14, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
         return (
           <Sequence key={scene.id} from={sceneStart} durationInFrames={scene.durationInFrames}>
-            <AbsoluteFill style={{opacity: Math.min(fadeIn, fadeOut)}}>
+            <AbsoluteFill style={{opacity: Math.min(fadeIn, fadeOut), transform: `scale(${punch})`}}>
               <SceneRenderer scene={scene} category={props.category} />
               <Captions text={scene.narration} durationInFrames={scene.durationInFrames} category={props.category} />
             </AbsoluteFill>
+            {flash > 0 ? <AbsoluteFill style={{background: 'white', opacity: flash, pointerEvents: 'none'}} /> : null}
           </Sequence>
         );
       })}

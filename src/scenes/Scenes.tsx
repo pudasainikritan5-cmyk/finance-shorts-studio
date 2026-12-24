@@ -4,15 +4,55 @@ import {CATEGORY_PRESETS, Category, Scene} from '../types';
 import {Card, Counter, FONT, Headline, Rise, formatNumber} from '../components/ui';
 
 const Shell: React.FC<{scene: Scene; children: React.ReactNode}> = ({scene, children}) => (
-  <div style={{position: 'absolute', inset: 0, paddingTop: 205, paddingBottom: 330, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 44}}>
+  <div style={{position: 'absolute', inset: 0, paddingTop: 205, paddingBottom: 410, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 44}}>
     <Headline headline={scene.headline} subheadline={scene.subheadline} sourceLabel={scene.sourceLabel} />
     <div style={{padding: '0 58px'}}>{children}</div>
   </div>
 );
 
+// v2 hook: giant animated number/keyword in a progress ring over rising
+// bars, so the first frame is dense and scroll-stopping (no emoji: tofu).
+const hookHero = (scene: Scene): string => {
+  const text = `${scene.headline ?? ''} ${scene.subheadline ?? ''} ${scene.narration}`;
+  const num = text.match(/\$?\d[\d,.]*\s?(%|k|K|M|B|x)?/);
+  if (num && /\d/.test(num[0])) return num[0].trim();
+  const words = (scene.headline ?? scene.narration).replace(/[^A-Za-z ]/g, '').split(/\s+/).filter((w) => w.length > 3);
+  return (words.sort((a, b) => b.length - a.length)[0] ?? 'MONEY').toUpperCase();
+};
+
 const HookScene: React.FC<{scene: Scene; category: Category}> = ({scene, category}) => {
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
   const p = CATEGORY_PRESETS[category];
-  return <Shell scene={scene}><Rise delay={12}><div style={{textAlign: 'center', fontFamily: FONT}}><div style={{fontSize: 120}}>💸</div><div style={{color: p.accent2, fontSize: 42, fontWeight: 900, letterSpacing: 3, marginTop: 12}}>WAIT FOR THE TWIST</div></div></Rise></Shell>;
+  const hero = hookHero(scene);
+  const heroSize = hero.length > 9 ? 110 : hero.length > 6 ? 150 : 200;
+  const pop = spring({frame: frame - 4, fps, config: {damping: 13, stiffness: 150, mass: 0.9}});
+  const ring = interpolate(frame, [0, Math.max(30, scene.durationInFrames)], [0, 1], {extrapolateRight: 'clamp'});
+  const R = 300;
+  const circumference = 2 * Math.PI * R;
+  const bars = [0.35, 0.55, 0.45, 0.75, 0.65, 1];
+  return (
+    <Shell scene={scene}>
+      <div style={{position: 'relative', height: 700, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
+        <div style={{position: 'absolute', bottom: 30, left: 30, right: 30, height: 340, display: 'flex', alignItems: 'flex-end', gap: 26}}>
+          {bars.map((h, i) => {
+            const s = spring({frame: frame - 6 - i * 5, fps, config: {damping: 17, stiffness: 110}});
+            return <div key={i} style={{flex: 1, height: `${h * 100 * s}%`, borderRadius: '22px 22px 8px 8px', background: `linear-gradient(180deg, ${i === bars.length - 1 ? p.accent2 : p.accent}, transparent)`, opacity: 0.5}} />;
+          })}
+        </div>
+        <svg width={660} height={660} viewBox="0 0 660 660" style={{position: 'absolute'}}>
+          <circle cx={330} cy={330} r={R} fill="rgba(2,6,23,.55)" stroke="rgba(255,255,255,.14)" strokeWidth={16} />
+          <circle cx={330} cy={330} r={R} fill="none" stroke={p.accent2} strokeWidth={16} strokeLinecap="round"
+            strokeDasharray={circumference} strokeDashoffset={circumference * (1 - ring)}
+            transform="rotate(-90 330 330)" />
+        </svg>
+        <div style={{position: 'relative', textAlign: 'center', fontFamily: FONT, transform: `scale(${interpolate(pop, [0, 1], [0.6, 1])})`, opacity: pop, padding: '0 40px'}}>
+          <div style={{color: p.accent2, fontSize: heroSize, fontWeight: 1000, lineHeight: 1, letterSpacing: -3, textShadow: `0 0 60px ${p.accent2}66`}}>{hero}</div>
+          <div style={{display: 'inline-block', marginTop: 34, color: '#020617', background: p.accent2, borderRadius: 999, padding: '16px 34px', fontSize: 40, fontWeight: 1000, letterSpacing: 3}}>WAIT FOR THE TWIST</div>
+        </div>
+      </div>
+    </Shell>
+  );
 };
 
 const BigNumberScene: React.FC<{scene: Scene; category: Category}> = ({scene, category}) => {
@@ -118,7 +158,7 @@ const QuoteScene: React.FC<{scene: Scene; category: Category}> = ({scene, catego
 const QuestionScene: React.FC<{scene: Scene; category: Category}> = ({scene, category}) => {
   const p = CATEGORY_PRESETS[category];
   return <Shell scene={{...scene, headline: scene.headline ?? scene.question}}><div style={{display: 'flex', flexDirection: 'column', gap: 26}}>{(scene.options ?? []).map((option, i) => <Rise key={option} delay={8 + i * 9}><div style={{fontFamily: FONT, textAlign: 'center', color: i % 2 ? '#020617' : 'white', background: i % 2 ? p.accent2 : 'rgba(255,255,255,.1)', border: `2px solid ${p.accent}`, borderRadius: 999, padding: '28px 34px', fontSize: 42, fontWeight: 950}}>{option}</div></Rise>)}
-    <Rise delay={30}><div style={{fontFamily: FONT, textAlign: 'center', color: p.accent2, fontSize: 36, fontWeight: 900, letterSpacing: 2}}>COMMENT YOUR ANSWER 👇</div></Rise>
+    <Rise delay={30}><div style={{fontFamily: FONT, textAlign: 'center', color: p.accent2, fontSize: 40, fontWeight: 1000, letterSpacing: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 18}}>COMMENT YOUR ANSWER<span style={{display: 'inline-block', width: 0, height: 0, borderLeft: '20px solid transparent', borderRight: '20px solid transparent', borderTop: `30px solid ${p.accent2}`}} /></div></Rise>
   </div></Shell>;
 };
 

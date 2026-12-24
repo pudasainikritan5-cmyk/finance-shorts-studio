@@ -4,15 +4,39 @@ import {CATEGORY_PRESETS, Category} from '../types';
 
 export const FONT = 'Inter, Arial, Helvetica, sans-serif';
 
+// Deterministic floating money glyphs so no frame ever feels empty (v2).
+const GLYPHS = [
+  {ch: '$', x: 90, y: 300, size: 120, speed: 0.9, phase: 0},
+  {ch: '%', x: 880, y: 420, size: 96, speed: 0.7, phase: 2},
+  {ch: '$', x: 820, y: 1180, size: 150, speed: 0.55, phase: 4},
+  {ch: '+', x: 140, y: 1020, size: 90, speed: 1.1, phase: 1},
+  {ch: '%', x: 180, y: 1500, size: 80, speed: 0.8, phase: 3},
+  {ch: '$', x: 920, y: 1560, size: 88, speed: 1.0, phase: 5},
+  {ch: '=', x: 500, y: 210, size: 72, speed: 0.65, phase: 2.5},
+  {ch: '+', x: 700, y: 820, size: 64, speed: 1.2, phase: 0.5},
+];
+
 export const Background: React.FC<{category: Category}> = ({category}) => {
   const frame = useCurrentFrame();
+  const {durationInFrames} = useVideoConfig();
   const preset = CATEGORY_PRESETS[category];
   const drift = interpolate(frame, [0, 1800], [0, 120], {extrapolateRight: 'clamp'});
+  // Slow push-in across the whole video keeps the frame alive.
+  const zoom = interpolate(frame, [0, Math.max(1, durationInFrames)], [1, 1.07], {extrapolateRight: 'clamp'});
+  const pulse = 1 + 0.03 * Math.sin(frame / 28);
   return (
     <AbsoluteFill style={{background: `radial-gradient(circle at 20% 10%, ${preset.accent}33, transparent 42%), radial-gradient(circle at 90% 85%, ${preset.accent2}26, transparent 45%), linear-gradient(160deg, ${preset.bg}, #020617 72%)`, overflow: 'hidden'}}>
-      <div style={{position: 'absolute', inset: -200, transform: `translateY(${drift}px)`, backgroundImage: 'linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px)', backgroundSize: '72px 72px'}} />
-      <div style={{position: 'absolute', width: 760, height: 760, borderRadius: '50%', border: `2px solid ${preset.accent}22`, right: -330, top: 180}} />
-      <div style={{position: 'absolute', width: 520, height: 520, borderRadius: '50%', border: `2px solid ${preset.accent2}1f`, left: -260, bottom: 160}} />
+      <div style={{position: 'absolute', inset: -200, transform: `translateY(${drift}px) scale(${zoom})`, backgroundImage: 'linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px)', backgroundSize: '72px 72px'}} />
+      <div style={{position: 'absolute', width: 760, height: 760, borderRadius: '50%', border: `2px solid ${preset.accent}22`, right: -330, top: 180, transform: `scale(${pulse})`}} />
+      <div style={{position: 'absolute', width: 520, height: 520, borderRadius: '50%', border: `2px solid ${preset.accent2}1f`, left: -260, bottom: 160, transform: `scale(${2 - pulse})`}} />
+      {GLYPHS.map((g, i) => (
+        <div key={i} style={{
+          position: 'absolute', left: g.x, top: g.y + Math.sin(frame / 40 * g.speed + g.phase) * 26,
+          fontFamily: FONT, fontSize: g.size, fontWeight: 1000, lineHeight: 1,
+          color: i % 2 ? preset.accent2 : preset.accent, opacity: 0.09,
+          transform: `rotate(${Math.sin(frame / 55 * g.speed + g.phase) * 9}deg)`,
+        }}>{g.ch}</div>
+      ))}
     </AbsoluteFill>
   );
 };
@@ -33,19 +57,46 @@ export const ProgressBar: React.FC<{progress: number; category: Category}> = ({p
   </div>
 );
 
+// v2 captions: max 4 words, big/bold uppercase, active-word pop, hard
+// no-clip guarantees, parked above YouTube's bottom UI safe zone (~210px).
+const WORDS_PER_CAPTION = 4;
+
 export const Captions: React.FC<{text: string; durationInFrames: number; category: Category}> = ({text, durationInFrames, category}) => {
   const frame = useCurrentFrame();
   const words = text.split(/\s+/).filter(Boolean);
   const active = Math.min(words.length - 1, Math.floor((frame / Math.max(1, durationInFrames)) * words.length));
-  const start = Math.max(0, Math.min(active - 2, Math.max(0, words.length - 7)));
-  const visible = words.slice(start, start + 7);
+  const start = Math.floor(active / WORDS_PER_CAPTION) * WORDS_PER_CAPTION;
+  const visible = words.slice(start, start + WORDS_PER_CAPTION);
   const preset = CATEGORY_PRESETS[category];
+  // Shrink for long words/phrases so text can never reach the screen edge.
+  const chars = visible.join(' ').length;
+  const longest = Math.max(0, ...visible.map((w) => w.length));
+  const fontSize = chars > 30 || longest > 13 ? 44 : chars > 24 || longest > 11 ? 50 : 58;
   return (
-    <div style={{position: 'absolute', left: 48, right: 48, bottom: 118, minHeight: 150, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 6}}>
-      <div style={{background: 'rgba(2,6,23,.78)', border: '1px solid rgba(255,255,255,.16)', borderRadius: 28, padding: '24px 30px', textAlign: 'center', fontFamily: FONT, fontSize: 48, lineHeight: 1.18, fontWeight: 850, color: 'white', boxShadow: '0 24px 70px rgba(0,0,0,.35)'}}>
+    <div style={{position: 'absolute', left: 40, right: 40, bottom: 215, minHeight: 170, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 6}}>
+      <div style={{
+        maxWidth: '100%', boxSizing: 'border-box', overflowWrap: 'anywhere', wordBreak: 'break-word',
+        background: 'rgba(2,6,23,.82)', border: '1px solid rgba(255,255,255,.18)', borderRadius: 28,
+        padding: '26px 34px', textAlign: 'center', fontFamily: FONT, fontSize, lineHeight: 1.16,
+        fontWeight: 950, color: 'white', textTransform: 'uppercase', letterSpacing: 0.5,
+        boxShadow: '0 24px 70px rgba(0,0,0,.4)',
+        textShadow: '0 3px 0 rgba(0,0,0,.9), 3px 0 0 rgba(0,0,0,.55), -3px 0 0 rgba(0,0,0,.55), 0 10px 28px rgba(0,0,0,.65)',
+      }}>
         {visible.map((word, i) => {
           const index = start + i;
-          return <span key={`${word}-${index}`} style={{color: index === active ? preset.accent2 : 'white', transform: index === active ? 'scale(1.06)' : undefined, display: 'inline-block', marginRight: 12}}>{word}</span>;
+          const isActive = index === active;
+          return (
+            <span key={`${word}-${index}`} style={{
+              color: isActive ? preset.accent2 : 'white',
+              transform: isActive ? 'scale(1.1)' : undefined,
+              // Extra margin around the scaled active word so it never
+              // visually collides with its neighbours.
+              display: 'inline-block',
+              marginLeft: isActive && i > 0 ? 14 : 0,
+              marginRight: i === visible.length - 1 ? 0 : isActive ? 34 : 20,
+              maxWidth: '100%', overflowWrap: 'anywhere',
+            }}>{word}</span>
+          );
         })}
       </div>
     </div>

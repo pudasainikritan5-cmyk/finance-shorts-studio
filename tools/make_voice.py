@@ -13,6 +13,7 @@ Never clone a creator or any real person without their clear permission.
 from __future__ import annotations
 
 import argparse
+import json
 import math
 import os
 import re
@@ -71,15 +72,54 @@ def silence(seconds: float, sample_rate: int = SAMPLE_RATE) -> list[float]:
     return [0.0] * int(seconds * sample_rate)
 
 
-def silent_track(scenes: list[dict]) -> list[float]:
+MAX_PAUSE = 0.35  # cap scripted pauses so pacing stays tight (v2)
+LAST_SCENE_TAIL = 0.25  # short tail after final line; video must not outlive voice
+
+
+def capped_pause(scene: dict, is_last: bool) -> float:
+    pause = min(float(scene.get("pause_after", 0.25)), MAX_PAUSE)
+    return min(pause, LAST_SCENE_TAIL) if is_last else pause
+
+
+def trim_silence(samples: list[float], threshold: float = 0.008, pad_seconds: float = 0.03) -> list[float]:
+    """Trim leading/trailing near-silence TTS engines often add, keeping a small pad."""
+    if not samples:
+        return samples
+    first = next((i for i, s in enumerate(samples) if abs(s) > threshold), None)
+    if first is None:
+        return samples
+    last = len(samples) - 1 - next(i for i, s in enumerate(reversed(samples)) if abs(s) > threshold)
+    pad = int(pad_seconds * SAMPLE_RATE)
+    return samples[max(0, first - pad): min(len(samples), last + 1 + pad)]
+
+
+def assemble(segments: list[tuple[dict, list[float]]]) -> tuple[list[float], list[dict]]:
+    """Concatenate per-scene speech + capped pauses; return samples and timings."""
     samples: list[float] = []
+    timings: list[dict] = []
+    for i, (scene, speech) in enumerate(segments):
+        start = len(samples) / SAMPLE_RATE
+        pause = capped_pause(scene, is_last=i == len(segments) - 1)
+        samples.extend(speech)
+        samples.extend(silence(pause))
+        timings.append({
+            "id": str(scene.get("id", f"scene-{i + 1}")),
+            "start_seconds": round(start, 3),
+            "speech_seconds": round(len(speech) / SAMPLE_RATE, 3),
+            "pause_after": round(pause, 3),
+            "seconds": round((len(speech) / SAMPLE_RATE) + pause, 3),
+        })
+    return samples, timings
+
+
+def silent_track(scenes: list[dict]) -> tuple[list[float], list[dict]]:
+    segments = []
     for scene in scenes:
-        seconds = estimate_seconds(scene)
+        seconds = max(0.5, estimate_seconds(scene) - float(scene.get("pause_after", 0.25)))
         # A very quiet timing tone at each scene start helps check sync in editors.
         tone = [0.015 * math.sin(2 * math.pi * 660 * i / SAMPLE_RATE) for i in range(int(0.08 * SAMPLE_RATE))]
-        samples.extend(tone)
-        samples.extend(silence(max(0.0, seconds - 0.08)))
-    return samples
+        segments.append((scene, tone + silence(max(0.0, seconds - 0.08))))
+    return assemble(segments)
 
 
 def to_float_list(audio) -> list[float]:
@@ -149,7 +189,7 @@ def resample(samples: list[float], from_rate: int, to_rate: int = SAMPLE_RATE) -
     return out
 
 
-def kokoro_track(scenes: list[dict], voice: str) -> list[float]:
+def kokoro_track(scenes: list[dict], voice: str) -> tuple[list[float], list[dict]]:
     try:
         from kokoro_onnx import Kokoro
     except ImportError as exc:
@@ -158,7 +198,7 @@ def kokoro_track(scenes: list[dict], voice: str) -> list[float]:
         ) from exc
     model_path, voices_path = kokoro_model_paths()
     kokoro = Kokoro(str(model_path), str(voices_path))
-    samples: list[float] = []
+    segments = []
     for scene in scenes:
         speed = PACE_SPEED.get(str(scene.get("pace", "normal")), 1.0)
         # Small intensity nudge: expressive lines move a touch faster, reveals slow down in script pace.
@@ -166,15 +206,14 @@ def kokoro_track(scenes: list[dict], voice: str) -> list[float]:
         audio, sample_rate = kokoro.create(
             pronounce(scene["narration"]), voice=voice, speed=speed, lang="en-us"
         )
-        chunks = resample(to_float_list(audio), int(sample_rate))
+        chunks = trim_silence(resample(to_float_list(audio), int(sample_rate)))
         if not chunks:
             raise SystemExit(f"Kokoro produced no audio for scene {scene.get('id')}")
-        samples.extend(chunks)
-        samples.extend(silence(float(scene.get("pause_after", 0.25))))
-    return samples
+        segments.append((scene, chunks))
+    return assemble(segments)
 
 
-def chatterbox_track(scenes: list[dict], reference: str | None) -> list[float]:
+def chatterbox_track(scenes: list[dict], reference: str | None) -> tuple[list[float], list[dict]]:
     if not reference:
         raise SystemExit("Chatterbox needs --reference path/to/your-voice.wav (your own or licensed synthetic voice).")
     if not Path(reference).exists():
@@ -187,7 +226,7 @@ def chatterbox_track(scenes: list[dict], reference: str | None) -> list[float]:
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model = ChatterboxTTS.from_pretrained(device=device)
-    samples: list[float] = []
+    segments = []
     for scene in scenes:
         intensity = float(scene.get("intensity", 0.5))
         # Map script intensity 0..1 to a safe exaggeration range.
@@ -199,9 +238,8 @@ def chatterbox_track(scenes: list[dict], reference: str | None) -> list[float]:
             exaggeration=exaggeration,
             cfg_weight=cfg_weight,
         )
-        samples.extend(to_float_list(audio))
-        samples.extend(silence(float(scene.get("pause_after", 0.25))))
-    return samples
+        segments.append((scene, trim_silence(to_float_list(audio))))
+    return assemble(segments)
 
 
 def main() -> int:
@@ -220,15 +258,28 @@ def main() -> int:
         return 2
 
     if args.engine == "silent":
-        samples = silent_track(scenes)
+        samples, timings = silent_track(scenes)
     elif args.engine == "kokoro":
-        samples = kokoro_track(scenes, args.voice)
+        samples, timings = kokoro_track(scenes, args.voice)
     else:
-        samples = chatterbox_track(scenes, args.reference)
+        samples, timings = chatterbox_track(scenes, args.reference)
 
     out = Path(args.out)
     write_wav(out, samples)
+    # Sidecar with ACTUAL per-scene durations so render.py can sync scene
+    # lengths to the real voice instead of word-count estimates (v2 fix:
+    # estimates left a 6.25s silence tail on the first real render).
+    sidecar = out.with_suffix(out.suffix + ".timings.json")
+    sidecar.write_text(json.dumps({
+        "sample_rate": SAMPLE_RATE,
+        "total_seconds": round(len(samples) / SAMPLE_RATE, 3),
+        "durations": {t["id"]: t["seconds"] for t in timings},
+        "scenes": timings,
+    }, indent=2), encoding="utf-8")
     print(f"Wrote {out} ({len(samples) / SAMPLE_RATE:.1f}s, engine={args.engine})")
+    print(f"Wrote {sidecar}")
+    for t in timings:
+        print(f"  {t['id']}: {t['seconds']:.2f}s (speech {t['speech_seconds']:.2f}s + pause {t['pause_after']:.2f}s)")
     return 0
 
 
